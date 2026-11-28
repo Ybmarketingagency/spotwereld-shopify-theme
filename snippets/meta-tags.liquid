@@ -337,6 +337,15 @@
 {%- comment -%}
   Spotwereld: extra SEO meta tags.
 
+  Alles buiten de hoofdtaal hoort niet in Google (ingesteld 28-11-2026, gemeten 27-11-2026). De Engelse /en/-pagina's
+  haalden 644 kliks in Search Console, maar 39 daarvan kwamen uit Nederland of Belgie en
+  dat zijn de enige twee markten die in Shopify actief staan. De overige 605 kwamen uit
+  211 landen die hier niets kunnen bestellen. Tegelijk was Engels wel de helft van de
+  sitemap (474 van 949 URL's), 59 procent van alle vertoningen, en 42 van de 80 pagina's
+  die Google nog nooit had opgehaald. De pagina's blijven gewoon bereikbaar voor bezoekers
+  die de taal omzetten en voor AI-crawlers, die naar robots.txt kijken en niet naar deze
+  tag. Terugdraaien is deze ene regel weghalen.
+
   Twee pagina's horen niet in Google:
   - /pages/gegevens is stap 2 van onze eigen checkout, een leeg formulier zonder H1.
   - /collections/frontpage is de automatische Shopify-startcollectie, met als titel
@@ -353,6 +362,16 @@
     assign sw_noindex = true
   endif
   if request.page_type == 'collection' and collection.handle == 'frontpage'
+    assign sw_noindex = true
+  endif
+  # elke andere taal dan de hoofdtaal uit Google houden, zie het commentaar hierboven
+  assign sw_hoofdtaal = ''
+  for sw_taal in localization.available_languages
+    if sw_taal.primary
+      assign sw_hoofdtaal = sw_taal.iso_code
+    endif
+  endfor
+  if sw_hoofdtaal != blank and request.locale.iso_code != sw_hoofdtaal
     assign sw_noindex = true
   endif
 -%}
