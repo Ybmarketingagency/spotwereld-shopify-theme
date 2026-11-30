@@ -2,21 +2,21 @@
   Voortgangsbalk naar gratis verzending.
 
   De twee bedragen hieronder moeten gelijk blijven aan Shopify:
-  Instellingen > Verzending en bezorging > Algemeen profiel > Domestic >
-  "Standaard NL". Stand 11-10-2026: EUR 7,95 onder EUR 50, gratis vanaf EUR 50.
-  Gemeten via /cart/shipping_rates.json, niet overgenomen uit een tekst op de site.
+  Instellingen > Verzending en bezorging > Algemeen profiel > "Standaard NL"
+  en "Standaard BE". Stand 30-11-2026: EUR 12,08 onder EUR 100, gratis vanaf
+  EUR 100, voor Nederland en Belgie hetzelfde. EUR 12,08 incl. btw is precies
+  EUR 9,98 excl. btw; de tarieven in Shopify staan inclusief btw.
   Lange rails (vanaf 2 meter) vallen in een apart profiel: EUR 26,62 per bestelling.
   Dat is de toeslag van EUR 22 excl. btw die Profolux per order rekent, gemeten 23-11-2026.
   Zie sw-shipping-cost voor de combinatie van gewone producten en lange rails.
-  Belgie: EUR 9,95 onder EUR 75, gratis daarboven, lange rails EUR 26,62.
   Wijzigt het tarief in Shopify, pas het hier en in sections/sw-gegevens.liquid aan.
 
   @param {string} [variant] - 'compact' voor de winkelwagenlade
 {%- enddoc -%}
 
 {%- liquid
-  assign sw_free_from = 5000
-  assign sw_ship_rate = 795
+  assign sw_free_from = 10000
+  assign sw_ship_rate = 1208
   assign sw_resterend = sw_free_from | minus: cart.total_price
   assign sw_pct = cart.total_price | times: 100.0 | divided_by: sw_free_from
   if sw_pct > 100
@@ -77,34 +77,19 @@
     {%- if cart.total_price < sw_free_from -%}
       <p class="sw-vz-sub">
         {%- if request.locale.iso_code == 'en' -%}
-          Delivery is {{ sw_ship_rate | money }} below {{ sw_free_from | money }}
+          Delivery is {{ sw_ship_rate | money }} below {{ sw_free_from | money }}, in the Netherlands and Belgium
         {%- else -%}
-          Onder {{ sw_free_from | money }} kost bezorging {{ sw_ship_rate | money }}
+          Onder {{ sw_free_from | money }} kost bezorging {{ sw_ship_rate | money }}, in Nederland en Belgi&euml;
         {%- endif -%}
       </p>
     {%- endif -%}
     {%- endif -%}
     {%- comment -%}
-      Belgie heeft een eigen tarief en een eigen drempel. In de winkelwagen weten
-      we het land nog niet, dus staat het hier als losse regel. Houd de bedragen
-      gelijk aan Instellingen > Verzending > zone Belgie en aan
-      window.SW_SHIP.rates in sections/sw-gegevens.liquid.
+      Belgie had tot 30-11-2026 een eigen tarief (EUR 9,95) en een eigen drempel
+      (EUR 75). Sindsdien is het gelijk aan Nederland, dus staat er geen losse
+      Belgie-regel meer. Houd de bedragen gelijk aan Instellingen > Verzending
+      en aan window.SW_SHIP.rates in sections/sw-gegevens.liquid.
     {%- endcomment -%}
-    <p class="sw-vz-sub">
-      {%- if sw_actual_shipping >= 2662 -%}
-        {%- if request.locale.iso_code == 'en' -%}
-          To Belgium: long rails {{ 2662 | money }} per order, standard items {{ 995 | money }} below {{ 7500 | money }}.
-        {%- else -%}
-          Naar Belgi&euml;: lange rails {{ 2662 | money }} per bestelling, gewone producten {{ 995 | money }} onder {{ 7500 | money }}.
-        {%- endif -%}
-      {%- else -%}
-        {%- if request.locale.iso_code == 'en' -%}
-          To Belgium: free from {{ 7500 | money }}, {{ 995 | money }} below that.
-        {%- else -%}
-          Naar Belgi&euml;: gratis vanaf {{ 7500 | money }}, daaronder {{ 995 | money }}.
-        {%- endif -%}
-      {%- endif -%}
-    </p>
   </div>
 {%- endif -%}
 

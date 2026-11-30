@@ -223,13 +223,13 @@
         {%- comment -%}
           Verzendkosten staan hier uitgerekend in plaats van "berekend bij de volgende
           stap". Twee van de afgebroken checkouts in oktober haakten precies hier af:
-          ze zagen de EUR 7,95 pas na het invullen van zeven velden.
+          ze zagen de verzendkosten pas na het invullen van zeven velden.
           Houd de twee bedragen gelijk aan snippets/sw-gratis-verzending.liquid en aan
-          Instellingen > Verzending > Algemeen profiel > Standaard NL.
+          Instellingen > Verzending > Algemeen profiel > Standaard NL en Standaard BE.
         {%- endcomment -%}
         {%- liquid
-          assign swg_free_from = 5000
-          assign swg_ship_rate = 795
+          assign swg_free_from = 10000
+          assign swg_ship_rate = 1208
         -%}
         {%- capture swg_ship -%}{%- render 'sw-shipping-cost', cart: cart -%}{%- endcapture -%}
         {%- liquid
@@ -334,8 +334,8 @@
      en aan het profiel "Lange rails vanaf 2 meter". */
   window.SW_SHIP = {
     rates: {
-      NL: { rate: 795, freeFrom: 5000, long: 2662 },
-      BE: { rate: 995, freeFrom: 7500, long: 2662 }
+      NL: { rate: 1208, freeFrom: 10000, long: 2662 },
+      BE: { rate: 1208, freeFrom: 10000, long: 2662 }
     },
     longHandles: ['1-fase-rail-200cm', '1-fase-rail-300cm', '3-fase-rail-200cm', '3-fase-rail-300cm', '3-fase-rail-400cm'],
     cart: {

@@ -1,7 +1,7 @@
 {%- comment -%}
-  NL shipping estimate in cents. Matches Shopify profiles:
-  ordinary items EUR 7.95 below EUR 50, otherwise free;
-  long rails EUR 26.62 once per order, including above EUR 50.
+  Shipping estimate in cents, the same for NL and BE. Matches Shopify profiles:
+  ordinary items EUR 12.08 below EUR 100, otherwise free;
+  long rails EUR 26.62 once per order, including above EUR 100.
   Shopify combines both profiles for mixed baskets.
 {%- endcomment -%}
 {%- liquid
@@ -22,8 +22,8 @@
   if sw_has_long
     assign sw_shipping = 2662
   endif
-  if sw_has_standard and cart.total_price < 5000
-    assign sw_shipping = sw_shipping | plus: 795
+  if sw_has_standard and cart.total_price < 10000
+    assign sw_shipping = sw_shipping | plus: 1208
   endif
 -%}
 {{- sw_shipping -}}
