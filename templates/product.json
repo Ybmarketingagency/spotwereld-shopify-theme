@@ -236,7 +236,7 @@
               "type": "text",
               "name": "Vertrouwen",
               "settings": {
-                "text": "<ul><li>{{ 'sw.prod.verzenden' | t }}</li><li>{{ 'sw.prod.retour' | t }}</li><li>{{ 'sw.prod.garantie' | t }}</li><li>{{ 'sw.prod.levering' | t }}</li></ul>",
+                "text": "<ul><li>{% if localization.language.iso_code == 'en' %}&#10003; Free shipping from &euro;100 in the Netherlands and Belgium (except long rails){% else %}&#10003; Gratis verzenden vanaf &euro;100 in Nederland en Belgi&euml; (behalve lange rails){% endif %}</li><li>{{ 'sw.prod.retour' | t }}</li><li>{{ 'sw.prod.garantie' | t }}</li><li>{{ 'sw.prod.levering' | t }}</li></ul>",
                 "width": "100%",
                 "max_width": "normal",
                 "alignment": "left",
