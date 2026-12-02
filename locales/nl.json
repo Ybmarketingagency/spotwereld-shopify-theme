@@ -689,7 +689,7 @@
       "voorwaarden_tekst": "Product mag niet gebruikt zijn. Retourneren kan tot 14 dagen na ontvangst. Bij beschadiging door onzorgvuldig gebruik geldt geen garantie."
     },
     "prod": {
-      "verzenden": "&#10003; Gratis verzenden vanaf &euro;100 in Nederland en Belgi&euml; (behalve lange rails)",
+      "verzenden": "&#10003; Gratis verzenden vanaf &euro;100 in Nederland en Belgi&euml; (uitgezonderd lange rails)",
       "retour": "&#10003;&#32;14 dagen retourrecht",
       "garantie": "&#10003; 5 jaar garantie",
       "levering": "&#10003; Vandaag besteld, morgen verzonden",
