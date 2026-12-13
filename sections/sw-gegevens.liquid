@@ -43,6 +43,7 @@
 .swg-type-btn.active{background:#061f40;color:#fff;border-color:#061f40}
 .swg-aanhef{margin-bottom:.85rem}
 .swg-label{display:block;font-size:.8rem;font-weight:700;color:#475569;margin-bottom:.4rem}
+.swg-note{margin:.4rem 0 0;font-size:.78rem;line-height:1.45;color:#64748b}
 .swg-check{display:flex;align-items:flex-start;gap:.6rem;color:#475569;font-size:.88rem;line-height:1.5;margin-bottom:.65rem;cursor:pointer}
 .swg-check input{width:18px;height:18px;margin-top:.15rem;flex-shrink:0;accent-color:#061f40}
 .swg-error-list{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:.75rem 1rem;border-radius:8px;margin:0 0 1rem;font-size:.85rem}
@@ -142,6 +143,19 @@
             <input type="text" id="swg-company" class="swg-input" autocomplete="organization" placeholder=" ">
             <label for="swg-company">{{ 'sw.kassa.bedrijfsnaam' | t }}</label>
           </div>
+          <div class="swg-floating" style="margin-top:.6rem">
+            <input type="text" id="swg-vat" class="swg-input" autocomplete="off" placeholder=" ">
+            <label for="swg-vat">
+              {%- if request.locale.iso_code == 'en' -%}VAT number (optional){%- else -%}Btw-nummer (optioneel){%- endif -%}
+            </label>
+          </div>
+          <p class="swg-note">
+            {%- if request.locale.iso_code == 'en' -%}
+              Fill in a VAT number and the company name becomes required, so the invoice is made out correctly.
+            {%- else -%}
+              Vul je een btw-nummer in, dan is de bedrijfsnaam verplicht: de factuur moet op naam van het bedrijf staan.
+            {%- endif -%}
+          </p>
         </div>
 
         <div class="swg-field-row">
@@ -185,7 +199,7 @@
         </div>
 
         <div class="swg-field swg-floating">
-          <input type="tel" id="swg-phone" class="swg-input" autocomplete="tel" placeholder=" ">
+          <input type="tel" id="swg-phone" class="swg-input" required autocomplete="tel" placeholder=" ">
           <label for="swg-phone">{{ 'sw.kassa.telefoon' | t }}</label>
         </div>
 
@@ -401,7 +415,7 @@
         mode: 'no-cors',
         body: JSON.stringify({
           email: data.email || '', first_name: data.firstName || '', last_name: data.lastName || '',
-          company: data.company || '', type: data.type === 'bedrijf' ? 'Bedrijf' : 'Particulier',
+          company: data.company || '', vat: data.vat || '', type: data.type === 'bedrijf' ? 'Bedrijf' : 'Particulier',
           phone: data.phone || '', address1: data.address1 || '', house_number: '', address2: '',
           zip: data.zip || '', city: data.city || '', country: data.country === 'BE' ? 'Belgium' : 'Netherlands',
           line_items: items, total: total, source: 'custom-checkout'
@@ -420,7 +434,15 @@
       btn.classList.add('active');
       btn.setAttribute('aria-checked','true');
       typeHidden.value = btn.dataset.type;
-      bedrijfVeld.style.display = btn.dataset.type === 'bedrijf' ? '' : 'none';
+      var isBedrijf = btn.dataset.type === 'bedrijf';
+      bedrijfVeld.style.display = isBedrijf ? '' : 'none';
+      // Terug naar Particulier: bedrijfsnaam en btw-nummer leegmaken, anders
+      // worden verborgen waarden alsnog meegestuurd naar de checkout.
+      if (!isBedrijf) {
+        ['swg-company','swg-vat'].forEach(function(id){
+          var el = document.getElementById(id); if (el) el.value = '';
+        });
+      }
     });
   });
 
@@ -590,6 +612,34 @@
 
   function val(id){ var el=document.getElementById(id); return el ? (el.value||'').trim() : ''; }
 
+  /* Telefoonnummer naar E.164 (+31612345678). Dat formaat accepteert de
+     Storefront-API en vult het telefoonveld op de Shopify-checkout voor.
+     Onbruikbare invoer geeft '' terug. */
+  function swPhoneE164(raw, country){
+    var s = String(raw || '').replace(/[^\d+]/g, '');
+    if (!s) return '';
+    if (s.indexOf('00') === 0) s = '+' + s.slice(2);
+    if (s.charAt(0) !== '+') {
+      var cc = country === 'BE' ? '32' : '31';
+      s = '+' + cc + (s.charAt(0) === '0' ? s.slice(1) : s);
+    }
+    var d = s.slice(1).replace(/\D/g, '');
+    if (d.indexOf('31') === 0) return /^31[1-9]\d{8}$/.test(d) ? '+' + d : '';
+    if (d.indexOf('32') === 0) return /^32[1-9]\d{7,8}$/.test(d) ? '+' + d : '';
+    return /^[1-9]\d{7,14}$/.test(d) ? '+' + d : '';
+  }
+
+  /* Btw-nummer opschonen: hoofdletters, geen punten of spaties, landcode ervoor
+     als de klant alleen cijfers typt. Leeg = ongeldig. */
+  function swVatNormalise(raw, country){
+    var s = String(raw || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+    if (!s) return '';
+    if (/^[0-9]/.test(s)) s = (country === 'BE' ? 'BE' : 'NL') + s;
+    if (s.indexOf('NL') === 0) return /^NL[0-9A-Z]{9}B[0-9]{2}$/.test(s) ? s : '';
+    if (s.indexOf('BE') === 0) return /^BE0[0-9]{9}$/.test(s) ? s : '';
+    return /^[A-Z]{2}[0-9A-Z]{2,12}$/.test(s) ? s : '';
+  }
+
   document.getElementById('swg-form').addEventListener('submit', function(e){
     e.preventDefault();
     showErrors([]);
@@ -604,6 +654,7 @@
       zip: val('swg-zip'),
       city: val('swg-city'),
       phone: val('swg-phone'),
+      vat: val('swg-vat'),
       country: window.SW_SHIP.country(),
     };
     var countryName = data.country === 'BE' ? 'Belgium' : 'Netherlands';
@@ -617,7 +668,26 @@
     if (!data.zip) errors.push('Postcode is verplicht.');
     else if (!swZipRule().re.test(data.zip.trim())) errors.push(data.country === 'BE' ? 'Vul een Belgische postcode van vier cijfers in, bijvoorbeeld 1000.' : 'Vul een Nederlandse postcode in, bijvoorbeeld 1234 AB.');
     if (!data.city) errors.push('Stad is verplicht.');
-    if (data.type === 'bedrijf' && !data.company) errors.push('Bedrijfsnaam is verplicht.');
+
+    // Telefoon is verplicht en gaat als E.164 mee in buyerIdentity en in het
+    // bezorgadres, zodat het veld op de Shopify-checkout voorgevuld staat en het
+    // nummer op het PostNL-label en bij de Profolux-dropship terechtkomt.
+    if (!data.phone) errors.push('Telefoonnummer is verplicht.');
+    else {
+      var phoneE164 = swPhoneE164(data.phone, data.country);
+      if (!phoneE164) errors.push(data.country === 'BE' ? 'Vul een geldig telefoonnummer in, bijvoorbeeld 0470 12 34 56.' : 'Vul een geldig telefoonnummer in, bijvoorbeeld 06 12345678.');
+      else data.phone = phoneE164;
+    }
+
+    // Btw-nummer ingevuld? Dan moet de factuur op een bedrijfsnaam staan.
+    if (data.vat) {
+      var vatNorm = swVatNormalise(data.vat, data.country);
+      if (!vatNorm) errors.push(data.country === 'BE' ? 'Vul een geldig btw-nummer in, bijvoorbeeld BE0123456789.' : 'Vul een geldig btw-nummer in, bijvoorbeeld NL123456789B01.');
+      else data.vat = vatNorm;
+    }
+    if (!data.company && (data.type === 'bedrijf' || data.vat)) {
+      errors.push(data.vat ? 'Bedrijfsnaam is verplicht als je een btw-nummer invult.' : 'Bedrijfsnaam is verplicht.');
+    }
     if (errors.length) { showErrors(errors); return; }
 
     var btn = document.getElementById('swg-submit');
@@ -653,7 +723,8 @@
           { key: 'Voornaam', value: data.firstName },
           { key: 'Achternaam', value: data.lastName }
         ];
-        if (data.type === 'bedrijf' && data.company) attributes.push({key:'Bedrijfsnaam',value:data.company});
+        if (data.company) attributes.push({key:'Bedrijfsnaam',value:data.company});
+        if (data.vat) attributes.push({key:'Btw-nummer',value:data.vat});
 
         var query = 'mutation cartCreate($input: CartInput!) {' +
           '  cartCreate(input: $input) {' +
@@ -672,7 +743,7 @@
               deliveryAddress: {
                 firstName: data.firstName,
                 lastName: data.lastName,
-                company: (data.type === 'bedrijf' && data.company) ? data.company : null,
+                company: data.company || null,
                 address1: data.address1,
                 city: data.city,
                 zip: data.zip,
@@ -726,6 +797,12 @@
     setIf('swg-zip', saved.zip);
     setIf('swg-city', saved.city);
     setIf('swg-phone', saved.phone);
+    setIf('swg-company', saved.company);
+    setIf('swg-vat', saved.vat);
+    if (saved.type === 'bedrijf') {
+      var bBtn = document.querySelector('.swg-type-btn[data-type="bedrijf"]');
+      if (bBtn) bBtn.click();
+    }
     if (saved.country === 'BE') {
       var cEl = document.getElementById('swg-country');
       if (cEl) { cEl.value = 'BE'; cEl.dispatchEvent(new Event('change')); }
