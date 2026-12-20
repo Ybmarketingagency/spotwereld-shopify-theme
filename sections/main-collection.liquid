@@ -57,6 +57,56 @@
   [data-sw-backorder-label] .sw-card-stock.sw-card-stock--backorder::before {
     background: currentColor;
   }
+
+  /* Melding voor wie via de link van een vervallen product binnenkomt. */
+  .sw-vervallen {
+    max-width: 1200px;
+    margin: 1.25rem auto 0;
+    padding: 0 1.25rem;
+  }
+
+  .sw-vervallen__in {
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #0F6FE3;
+    background: #f8fafc;
+    border-radius: .625rem;
+    padding: 1rem 1.25rem;
+  }
+
+  .sw-vervallen__merk {
+    display: block;
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #0F6FE3;
+    margin: 0 0 .35rem;
+  }
+
+  .sw-vervallen__kop {
+    font-size: 1.0625rem;
+    font-weight: 800;
+    color: #142957;
+    margin: 0 0 .35rem;
+  }
+
+  .sw-vervallen__tekst {
+    font-size: .9375rem;
+    line-height: 1.55;
+    color: #4b5563;
+    margin: 0 0 .85rem;
+  }
+
+  .sw-vervallen__knop {
+    display: inline-block;
+    padding: .55rem 1.1rem;
+    font-size: .875rem;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, #083D7D, #0F6FE3);
+    border-radius: .5rem;
+    text-decoration: none;
+  }
 {% endstylesheet %}
 
 <script
@@ -116,6 +166,57 @@
     assign sw_merge_catalog = true
   endif
 -%}
+{%- comment -%}
+  Spotwereld (20-12-2026): melding voor wie via de link van een vervallen product binnenkomt.
+  De URL-omleiding van zo'n product zet een parameter achter de collectie-URL met de oude
+  handle erin. Liquid kan de querystring niet lezen, dus het blok staat verborgen in de HTML
+  en het script hieronder maakt het zichtbaar en vult de productnaam in.
+  De canonical van de collectie blijft schoon, dus Google indexeert de parameter niet.
+{%- endcomment -%}
+<div
+  class="sw-vervallen"
+  data-sw-vervallen
+  data-sw-vervallen-kop="{% if request.locale.iso_code == 'en' %}We no longer sell this product{% else %}Dit product verkopen we niet meer{% endif %}"
+  data-sw-vervallen-tekst="{% if request.locale.iso_code == 'en' %}It is no longer part of our range. Below are the products we do have in {{ collection.title | escape }}.{% else %}Het staat niet meer in ons assortiment. Hieronder staat wat we wel leveren binnen {{ collection.title | escape }}.{% endif %}"
+  data-sw-vervallen-home="{% if request.locale.iso_code == 'en' %}To the homepage{% else %}Naar de homepagina{% endif %}"
+  hidden
+>
+  <div class="sw-vervallen__in">
+    <span class="sw-vervallen__merk" data-sw-vervallen-naam></span>
+    <p class="sw-vervallen__kop" data-sw-vervallen-kopveld></p>
+    <p class="sw-vervallen__tekst" data-sw-vervallen-tekstveld></p>
+    <a class="sw-vervallen__knop" href="{{ routes.root_url }}" data-sw-vervallen-knop></a>
+  </div>
+</div>
+<script>
+  (function () {
+    var blok = document.querySelector('[data-sw-vervallen]');
+    if (!blok) return;
+    var handle = new URLSearchParams(window.location.search).get('vervallen');
+    if (!handle) return;
+
+    /* led-inbouwspot-basto wordt LED Inbouwspot Basto; 4w wordt 4W, 195mm wordt 195mm. */
+    var naam = handle
+      .split('-')
+      .filter(Boolean)
+      .map(function (woord) {
+        if (/^(led|gu10|ip\d+|rgb|cct|tl|ar111|dc|ac)$/i.test(woord)) return woord.toUpperCase();
+        if (/^\d+(w|v|k|ma|mm|cm)$/i.test(woord)) {
+          return woord.replace(/(w|v|k|ma)$/i, function (eenheid) {
+            return eenheid.toUpperCase();
+          });
+        }
+        return woord.charAt(0).toUpperCase() + woord.slice(1);
+      })
+      .join(' ');
+
+    blok.querySelector('[data-sw-vervallen-naam]').textContent = naam;
+    blok.querySelector('[data-sw-vervallen-kopveld]').textContent = blok.dataset.swVervallenKop;
+    blok.querySelector('[data-sw-vervallen-tekstveld]').textContent = blok.dataset.swVervallenTekst;
+    blok.querySelector('[data-sw-vervallen-knop]').textContent = blok.dataset.swVervallenHome;
+    blok.hidden = false;
+  })();
+</script>
 {% comment %} We always render this full-width, as the child blocks have width: page/full settings {% endcomment %}
 <div class="section-background color-{{ section.settings.color_scheme }}"></div>
 <results-list
